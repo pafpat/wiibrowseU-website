@@ -1,0 +1,1 @@
+bonjour.js|Bonjour|Ajoute un message en bas de chaque page.
