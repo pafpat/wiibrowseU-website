@@ -1,10 +1,10 @@
 // Canal beta de wwwiiu (Cloudflare Worker). Liaison KV attendue : BETA
 //   key:<CLE>     -> nom du testeur          (cree a la main : la cle est valable)
 //   bound:<CLE>   -> empreinte de la console (cree a la premiere utilisation)
-//   file:<NOM>    -> version.txt et wwwiiu.wuhb de la beta
+//   file:<NOM>    -> version.txt, name.txt et wwwiiu.wuhb de la beta
 // L'application envoie les en-tetes X-Beta-Key et X-Beta-Device (64 caracteres hexadecimaux).
 
-const FILES = { 'version.txt': 'text/plain', 'wwwiiu.wuhb': 'application/octet-stream' };
+const FILES = { 'version.txt': 'text/plain', 'name.txt': 'text/plain', 'wwwiiu.wuhb': 'application/octet-stream' };
 
 // une cle = 64 signes, chiffres et lettres majuscules ; minuscules, espaces et tirets sont acceptes
 function normalizeKey(text) {
