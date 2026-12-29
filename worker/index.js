@@ -2,6 +2,7 @@
 //   key:<CLE>     -> nom du testeur          (cree a la main : la cle est valable)
 //   bound:<CLE>   -> empreinte de la console (cree a la premiere utilisation)
 //   file:<NOM>    -> version.txt, name.txt et wwwiiu.wuhb de la beta
+//   report:<NOM>  -> dernier rapport de test envoye par ce testeur (efface au bout de 30 jours)
 // L'application envoie les en-tetes X-Beta-Key et X-Beta-Device (64 caracteres hexadecimaux).
 
 const FILES = { 'version.txt': 'text/plain', 'name.txt': 'text/plain', 'wwwiiu.wuhb': 'application/octet-stream' };
@@ -17,18 +18,29 @@ function refuse(status, reason) {
 }
 
 async function onRequest({ request, env, params }) {
-  if (request.method !== 'GET') return refuse(405, 'method');
+  const post = request.method === 'POST' && params.file === 'report';
+  if (request.method !== 'GET' && !post) return refuse(405, 'method');
   const name = String(params.file);
-  if (!Object.prototype.hasOwnProperty.call(FILES, name)) return refuse(404, 'file');
+  if (!post && !Object.prototype.hasOwnProperty.call(FILES, name)) return refuse(404, 'file');
 
   const key = normalizeKey(request.headers.get('X-Beta-Key'));
   const device = String(request.headers.get('X-Beta-Device') || '').toLowerCase();
   if (!key || !/^[0-9a-f]{64}$/.test(device)) return refuse(403, 'invalid');
-  if (await env.BETA.get('key:' + key) === null) return refuse(403, 'unknown');
+  const tester = await env.BETA.get('key:' + key);
+  if (tester === null) return refuse(403, 'unknown');
 
   const bound = await env.BETA.get('bound:' + key);
   if (bound === null) await env.BETA.put('bound:' + key, device); // premiere utilisation
   else if (bound !== device) return refuse(403, 'used');
+
+  if (post) {
+    // un seul rapport garde par testeur, de taille limitee
+    if (Number(request.headers.get('Content-Length') || 0) > 100000) return refuse(413, 'size');
+    const text = (await request.text()).slice(0, 100000);
+    const who = String(tester).replace(/[^\w .-]/g, '').slice(0, 40) || key.slice(0, 8);
+    await env.BETA.put('report:' + who, new Date().toISOString() + '\n' + text, { expirationTtl: 30 * 24 * 3600 });
+    return new Response('ok\n', { headers: { 'Cache-Control': 'no-store' } });
+  }
 
   const body = await env.BETA.get('file:' + name, 'arrayBuffer');
   if (body === null) return refuse(404, 'empty');
