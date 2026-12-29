@@ -1,0 +1,7 @@
+{
+  "name": "wwwiiu-website",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "BETA", "id": "92386c2b92ea48cb9d82bbaf34ce0220" }]
+}
